@@ -1,0 +1,18 @@
+[
+  {"path": "/Engine/Config/StagedBuild_Oboro.ini", "url": "Engine/Config/StagedBuild_Oboro.ini", "size": 3, "sha1": "57218c316b6921e2cd61027a2387edc31a2d9471"},
+  {"path": "/Engine/Content/Renderer/TessellationTable.bin", "url": "Engine/Content/Renderer/TessellationTable.bin", "size": 259568, "sha1": "3a3402ca2d3531ab8352c818ea1181288bd78c72"},
+  {"path": "/Engine/GlobalShaderCache-SP_WEBGPU_ES3_1_DEFERRED.bin", "url": "Engine/GlobalShaderCache-SP_WEBGPU_ES3_1_DEFERRED.bin", "size": 824637, "sha1": "15d820c710e55a5c6a96dce2e604d6572808e8c5", "tier": "deferred"},
+  {"path": "/Oboro/Content/Paks/Oboro-Wasm.pak", "url": "Oboro/Content/Paks/Oboro-Wasm.pak", "size": 9297503, "sha1": "1f3feb00fce61cc3162d53e0c2f3a641752bb430"},
+  {"path": "/Oboro/Content/Paks/Oboro-Wasm.ucas", "url": "Oboro/Content/Paks/Oboro-Wasm.ucas", "size": 95988704, "sha1": "a5f4c82cbd02c7257e3312ad76550b1a373ad1c7"},
+  {"path": "/Oboro/Content/Paks/Oboro-Wasm.utoc", "url": "Oboro/Content/Paks/Oboro-Wasm.utoc", "size": 148544, "sha1": "453695a476f23c6ac496979cbc121f9ccacab36e"},
+  {"path": "/Oboro/Content/Paks/global.ucas", "url": "Oboro/Content/Paks/global.ucas", "size": 16, "sha1": "e129f27c5103bc5cc44bcdf0a15e160d445066ff"},
+  {"path": "/Oboro/Content/Paks/global.utoc", "url": "Oboro/Content/Paks/global.utoc", "size": 206, "sha1": "feefe947075479c18ecefc4229e5e36a5e043313"},
+  {"path": "/Oboro/Content/ShaderArchive-Global-SF_WEBGPU_ES3_1_DEFERRED-SP_WEBGPU_ES3_1_DEFERRED.ushaderbytecode", "url": "Oboro/Content/ShaderArchive-Global-SF_WEBGPU_ES3_1_DEFERRED-SP_WEBGPU_ES3_1_DEFERRED.ushaderbytecode", "size": 5519462, "sha1": "ce27426cf51a1247137b26ebf5130fad63c83cac", "tier": "deferred"},
+  {"path": "/Oboro/Content/ShaderArchive-Oboro-SF_WEBGPU_ES3_1_DEFERRED-SP_WEBGPU_ES3_1_DEFERRED.ushaderbytecode", "url": "Oboro/Content/ShaderArchive-Oboro-SF_WEBGPU_ES3_1_DEFERRED-SP_WEBGPU_ES3_1_DEFERRED.ushaderbytecode", "size": 2560373, "sha1": "8a26704839e1e6bcfec025d887ded5f8d5369eae", "tier": "deferred"},
+  {"path": "/Oboro/Content/ShaderTypeInfo-Global-SF_WEBGPU_ES3_1_DEFERRED-SP_WEBGPU_ES3_1_DEFERRED.stinfo", "url": "Oboro/Content/ShaderTypeInfo-Global-SF_WEBGPU_ES3_1_DEFERRED-SP_WEBGPU_ES3_1_DEFERRED.stinfo", "size": 22608, "sha1": "4620fdf43cf66169cc1421aa2da445faa74bf140", "tier": "deferred"},
+  {"path": "/Oboro/Content/ShaderTypeInfo-Oboro-SF_WEBGPU_ES3_1_DEFERRED-SP_WEBGPU_ES3_1_DEFERRED.stinfo", "url": "Oboro/Content/ShaderTypeInfo-Oboro-SF_WEBGPU_ES3_1_DEFERRED-SP_WEBGPU_ES3_1_DEFERRED.stinfo", "size": 10548, "sha1": "879be5ea5b1972f1998245fa0d6d0b0111a92900", "tier": "deferred"},
+  {"path": "/shell/OFL.txt", "url": "shell/OFL.txt", "size": 4397, "sha1": "c6e3dab158cd44c935e7c7ac222ecf18369b8e03"},
+  {"path": "/shell/arrival.js", "url": "shell/arrival.js", "size": 12192, "sha1": "81a43ef4ed3a997778f11f33754b39f7145cfcec"},
+  {"path": "/shell/brush.woff2", "url": "shell/brush.woff2", "size": 18544, "sha1": "c4f096b9e8761e000693a62a4950d81b4b06db60"},
+  {"path": "/shell/overture.jpg", "url": "shell/overture.jpg", "size": 605107, "sha1": "11dca9579ce8ffeeebf3b068b6f3f8289798d925"}
+]

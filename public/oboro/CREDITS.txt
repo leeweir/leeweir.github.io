@@ -1,0 +1,31 @@
+# 胧月 · 月影神社
+
+朔夜、赤鬼武者、三尾灵狐、六臂修罗、神社和战斗演出均为本项目制作。Blender 的角色铠甲、面具、布料和庭院保留了可分层编辑的模型。动作由项目的 C++ 程序根据战斗状态和关节约束计算。
+
+## 纹理与模型
+
+月夜天幕、积水石板、面具彩绘及披风纹样使用本项目生成的图像。以下基础资源来自 [Poly Haven](https://polyhaven.com/license)，采用 CC0 授权。太刀按握点重新调整比例，并增加护手与发光刃纹。岩石按场景重新摆放，织物、木材、金属等贴图参与游戏材质混合。
+
+| 资源 | 作者 |
+| --- | --- |
+| [Antique Katana 01](https://polyhaven.com/a/antique_katana_01) | Tal Swicegood |
+| [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen |
+| [Trident Maple Bark](https://polyhaven.com/a/trident_maple_bark) | Charlotte Baglioni |
+| [Japanese Cedar Planks](https://polyhaven.com/a/japanese_cedar_planks) | Charlotte Baglioni、Rico Cilliers |
+| [Quatrefoil Jacquard Fabric](https://polyhaven.com/a/quatrefoil_jacquard_fabric) | colormass、Rico Cilliers |
+| [Rock Pitted Mossy](https://polyhaven.com/a/rock_pitted_mossy) | Dimitrios Savva、Rico Cilliers |
+| [Fabric Leather 01](https://polyhaven.com/a/fabric_leather_01) | Rob Tuytel |
+| [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) | Rob Tuytel |
+
+## 声音
+
+原始配乐 Oboro、金属拟音 Steel 和庭院环境声 Rain 由 Sound 为本项目生成，分段、剪辑和混音后用于开场、交锋、变身和结算。环境声包括檐下风铃、夜风和水花。脚步音与足部落点同步，浏览器额外合成了低频风声。原始音轨和游戏片段位于工程的 Art/Audio 与 Art/Mix。
+
+## 软件与字体
+
+UE 工程使用 Epic Games 的 Unreal Engine 5.9。网页直跑版内含引擎编译出的 WebAssembly 运行时。使用引擎或对外发行前请查看 [Unreal Engine 许可](https://www.unrealengine.com/eula/unreal)。引擎随包的声明见 NOTICES.txt。
+
+“Oboro uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.”
+“Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.”
+
+游戏标题使用 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) 毛笔字形子集，遵循 SIL Open Font License 1.1。网页直跑版附带 shell/OFL.txt，开发工程附带 web/OFL.txt。
