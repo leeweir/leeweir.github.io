@@ -994,84 +994,35 @@ class Sha1 {
 // fetch them in order as one body. Such a file needs this worker: without it (?sw=0) the fetch backend asks for the whole URL
 // (load: the whole-file load these fetches are for, whose stop aborts them; null for a code check outside a load, uncachedCode)
 async function fetchWhole(key, entry, url, load = loads.get(key)) {
+  if (entry.parts?.[0]?.sha256) return oboroFetchParts(entry, url, load?.abort?.signal);
+
   const stoppable = (init) => (load && load.abort ? { ...init, signal: load.abort.signal } : init);
   if (!entry.parts && entry.body) return fetchPieces(key, entry, url);
   // (the game's module through the HTTP cache, so the browser keeps its copy from this one download: viaHttpCache)
   const mode = viaHttpCache(url, entry) ? 'force-cache' : 'no-store';
   if (!entry.parts) return fetch(key, stoppable(lowPriority.has(key) ? { cache: mode, priority: 'low' } : { cache: mode }));
-// Only used for the split files on the static GitHub Pages mirror.
-// Keep at most four pieces of a given file in flight. UE still verifies
-// the original game file and handles caching and engine range requests.
   const scope = self.registration.scope;
-  const queue = [];
-  const cancel = new AbortController();
-  const parentSignal = stoppable({}).signal;
-  if (parentSignal) {
-    if (parentSignal.aborted) cancel.abort();
-    else parentSignal.addEventListener('abort', () => cancel.abort(), { once: true });
+  const bodies = [];
+  for (const part of entry.parts) {
+    const response = await fetch(new URL(part.url, scope).href + '?v=' + part.sha1, stoppable({ cache: 'no-store' }));
+    if (!response.ok) return response;
+    bodies.push(response.body);
   }
-  async function readPart(part) {
-    const target = new URL(part.url, scope);
-    if (!target.href.startsWith(scope + 'pack/')) throw new Error('Invalid game chunk URL');
-    for (let retry = 0; ; ++retry) {
-      const timeout = new AbortController();
-      const abort = () => timeout.abort();
-      if (cancel.signal.aborted) throw new DOMException('Stopped', 'AbortError');
-      cancel.signal.addEventListener('abort', abort, {once: true});
-      const timer = setTimeout(abort, 90000);
-      try {
-        const response = await fetch(target, {
-          credentials: 'same-origin',
-          cache: retry ? 'reload' : 'default',
-          signal: timeout.signal
-        });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const packed = await response.arrayBuffer();
-        if (packed.byteLength !== part.size) throw new Error('Incomplete download');
-        const digest = await crypto.subtle.digest('SHA-256', packed);
-        const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
-        if (hex !== part.sha256) throw new Error('Wrong game chunk');
-        return packed;
-      } catch (err) {
-        if (cancel.signal.aborted || retry >= 2) throw err;
-        await new Promise(resolve => setTimeout(resolve, 450 * (retry + 1)));
-      } finally {
-        clearTimeout(timer);
-        cancel.signal.removeEventListener('abort', abort);
-      }
-    }
-  }
-  let next = 0;
-  function advance() {
-    while (next < entry.parts.length && queue.length < 4) {
-      const part = entry.parts[next++];
-      queue.push(readPart(part).then(packed => ({part, packed}), error => ({error})));
-    }
-  }
-  advance();
   const stream = new ReadableStream({
     async pull(controller) {
-      if (!queue.length) { controller.close(); return; }
-      try {
-        const result = await queue.shift();
-        if (result.error) throw result.error;
-        advance();
-        const {part, packed} = result;
-        const bytes = part.gzip
-          ? await new Response(new Response(packed).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-          : packed;
-        if (bytes.byteLength !== part.unpacked) throw new Error('Incorrect unpacked size');
-        controller.enqueue(new Uint8Array(bytes));
-      } catch (error) {
-        cancel.abort();
-        controller.error(error);
+      while (bodies.length) {
+        const reader = bodies[0].getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          controller.enqueue(value);
+        }
+        bodies.shift();
       }
+      controller.close();
     },
-    cancel() { cancel.abort(); }
   });
-  return new Response(stream, {status: 200, headers: {
-    'Content-Type': typeOf(url), 'Content-Length': String(entry.size)
-  }});
+  return new Response(stream, { status: 200 });
 }
 
 
@@ -2482,3 +2433,78 @@ self.addEventListener('fetch', (event) => {
     return response;
   }));
 });
+
+// Only used for the split files on the static GitHub Pages mirror.
+// Keep at most four pieces of a given file in flight. UE still verifies
+// the original game file and handles caching and engine range requests.
+async function oboroFetchParts(entry, url, parentSignal) {
+  const scope = self.registration.scope;
+  const queue = [];
+  const cancel = new AbortController();
+  if (parentSignal) {
+    if (parentSignal.aborted) cancel.abort();
+    else parentSignal.addEventListener('abort', () => cancel.abort(), { once: true });
+  }
+  async function readPart(part) {
+    const target = new URL(part.url, scope);
+    if (!target.href.startsWith(scope + 'pack/')) throw new Error('Invalid game chunk URL');
+    for (let retry = 0; ; ++retry) {
+      const timeout = new AbortController();
+      const abort = () => timeout.abort();
+      if (cancel.signal.aborted) throw new DOMException('Stopped', 'AbortError');
+      cancel.signal.addEventListener('abort', abort, {once: true});
+      const timer = setTimeout(abort, 90000);
+      try {
+        const response = await fetch(target, {
+          credentials: 'same-origin',
+          cache: retry ? 'reload' : 'default',
+          signal: timeout.signal
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const packed = await response.arrayBuffer();
+        if (packed.byteLength !== part.size) throw new Error('Incomplete download');
+        const digest = await crypto.subtle.digest('SHA-256', packed);
+        const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
+        if (hex !== part.sha256) throw new Error('Wrong game chunk');
+        return packed;
+      } catch (err) {
+        if (cancel.signal.aborted || retry >= 2) throw err;
+        await new Promise(resolve => setTimeout(resolve, 450 * (retry + 1)));
+      } finally {
+        clearTimeout(timer);
+        cancel.signal.removeEventListener('abort', abort);
+      }
+    }
+  }
+  let next = 0;
+  function advance() {
+    while (next < entry.parts.length && queue.length < 4) {
+      const part = entry.parts[next++];
+      queue.push(readPart(part).then(packed => ({part, packed}), error => ({error})));
+    }
+  }
+  advance();
+  const stream = new ReadableStream({
+    async pull(controller) {
+      if (!queue.length) { controller.close(); return; }
+      try {
+        const result = await queue.shift();
+        if (result.error) throw result.error;
+        advance();
+        const {part, packed} = result;
+        const bytes = part.gzip
+          ? await new Response(new Response(packed).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+          : packed;
+        if (bytes.byteLength !== part.unpacked) throw new Error('Incorrect unpacked size');
+        controller.enqueue(new Uint8Array(bytes));
+      } catch (error) {
+        cancel.abort();
+        controller.error(error);
+      }
+    },
+    cancel() { cancel.abort(); }
+  });
+  return new Response(stream, {status: 200, headers: {
+    'Content-Type': typeOf(url), 'Content-Length': String(entry.size)
+  }});
+}

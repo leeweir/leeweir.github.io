@@ -81,58 +81,81 @@
         handoff(){showPercent(1)}
     })
     const playing=()=>!harness&&cover()==='lifted'
-    function full(){
+    const bindFullscreen=function bindFullscreen(playing){
+    let pointer=null,released=0,requested=false
+    function toggle(){
         if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
         else document.documentElement.requestFullscreen?.().catch(()=>{})
     }
-    async function save(){
+    function cancel(){pointer=null;requested=false;released=0}
+    function fromHUD(){
+        if(!playing())return
+        if(pointer!==null){requested=true;return}
+        if(released&&performance.now()-released<2000){
+            cancel()
+            toggle()
+        }
+    }
+    addEventListener('pointerdown',e=>{
+        if(!playing()||!e.isPrimary||e.button!==0)return
+        cancel()
+        pointer=e.pointerId
+    },true)
+    addEventListener('pointerup',e=>{
+        if(e.pointerId!==pointer)return
+        pointer=null
+        released=performance.now()
+        if(requested)fromHUD()
+    },true)
+    addEventListener('pointercancel',e=>{if(e.pointerId===pointer)cancel()},true)
+    addEventListener('blur',cancel)
+    return {toggle,fromHUD}
+}
+    const {toggle:full,fromHUD}=bindFullscreen(playing)
+    addEventListener('oboro-fullscreen',fromHUD)
+    async function save(id=0){
+        const active=()=>playing()&&(!id||Number(document.body.dataset.postcard)===id)
         const canvas=document.querySelector('canvas')
-        if(!canvas||!canvas.width)return
+        if(!canvas?.width||!active())return
         let dest=canvas
-        // A WebGPU surface may already have presented by the time a key event
-        // runs. Ask the browser for the next complete frame of our own canvas.
+        // UE has submitted a clean frame. Let the compositor present before capture.
+        if(id)await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+        if(!active())return
         if(canvas.captureStream&&window.ImageCapture){
-            const track=canvas.captureStream(30).getVideoTracks()[0]
+            let track,frame,timer
             try{
-                const frame=await new ImageCapture(track).grabFrame()
+                track=canvas.captureStream(30).getVideoTracks()[0]
+                const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Capture timeout')),8500)})
+                frame=await Promise.race([new ImageCapture(track).grabFrame(),deadline])
                 dest=document.createElement('canvas')
                 dest.width=frame.width;dest.height=frame.height
                 dest.getContext('2d').drawImage(frame,0,0)
-                frame.close()
-            }catch(err){dest=canvas}
-            finally{track.stop()}
+            }catch{dest=canvas}
+            finally{clearTimeout(timer);frame?.close();track?.stop()}
         }
-        dest.toBlob(blob=>{
-            if(!blob)return
-            const href=URL.createObjectURL(blob),anchor=document.createElement('a')
-            anchor.href=href
-            anchor.download='胧月-UE-'+Date.now()+'.png'
-            anchor.click()
-            setTimeout(()=>URL.revokeObjectURL(href),8000)
-            canvas.animate([{filter:'brightness(2.2)'},{filter:'brightness(1)'}],{duration:210})
-        })
+        if(!active())return
+        const blob=await new Promise(resolve=>dest.toBlob(resolve,'image/png'))
+        if(!blob||!active())return
+        const href=URL.createObjectURL(blob),anchor=document.createElement('a')
+        anchor.href=href
+        anchor.download='胧月-UE-'+Date.now()+'.png'
+        anchor.click()
+        setTimeout(()=>URL.revokeObjectURL(href),8000)
+        canvas.animate([{filter:'brightness(2.2)'},{filter:'brightness(1)'}],{duration:210})
     }
-    addEventListener('oboro-save',()=>{if(playing())save()})
+    addEventListener('oboro-save',async({detail:id})=>{
+        if(!id||Number(document.body.dataset.postcard)!==id)return
+        try{await save(id)}
+        catch(e){console.warn('保存画面失败',e)}
+        finally{
+            // Never release the HUD of a newer capture after cancel/re-entry.
+            if(Number(document.body.dataset.postcard)===id)delete document.body.dataset.postcard
+        }
+    })
     addEventListener('keydown',evt=>{
         if(!playing()||evt.repeat||evt.ctrlKey||evt.metaKey||evt.altKey)return
         if(evt.code==='KeyF')full()
-        if(evt.code==='KeyV')save()
-    },true)
-    let fullPointer=null
-    addEventListener('pointerdown',evt=>{
-        if(!playing()||document.pointerLockElement||document.body.dataset.photo==='1')return
-        const canvas=document.querySelector('canvas')
-        if(!canvas)return
-        const rect=canvas.getBoundingClientRect(),w=canvas.width,h=canvas.height
-        const x=(evt.clientX-rect.left)*w/rect.width,y=(evt.clientY-rect.top)*h/rect.height
-        const q=Math.max(.54,Math.min(2.7,w/(w<h?539:1370),h/(w<h?908:790))),inset=Math.max(13,35*q)
-        const touch=evt.pointerType==='touch'||matchMedia('(pointer: coarse)').matches
-        if(Math.hypot(x-(w-inset-(touch?106:76)*q),y-(inset+(touch?32:22)*q))<(touch?37:26)*q)fullPointer=evt.pointerId
-    },true)
-    addEventListener('pointercancel',()=>{fullPointer=null},true)
-    addEventListener('pointerup',evt=>{
-        if(evt.pointerId===fullPointer&&playing())full()
-        fullPointer=null
+        if(evt.code==='KeyV'&&document.body.dataset.photo!=='1')save().catch(e=>console.warn('保存画面失败',e))
     },true)
     addEventListener('contextmenu',e=>{if(playing())e.preventDefault()},true)
 })()
