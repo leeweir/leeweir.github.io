@@ -30,8 +30,6 @@ Black是facebook提供的一个python formatter工具，体验了下确实很不
 3.  打开pycharm，`File -> Settings -> Tools -> External Tools`
     
 
-<a id="more"></a>
-
 4.  点击”+”增加tool，具体配置如下:
     
     ```text

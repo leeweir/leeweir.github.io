@@ -3,7 +3,7 @@ title: "[译] A deep dive into Kubernetes controllers"
 slug: "a-deep-dive-into-kubernetes-controllers"
 date: "2020-03-06T17:24"
 tags: ["cloud-native"]
-description: "原文地址"
+description: "深入解析 Kubernetes 控制器的内部结构、核心组件（Informer、Workqueue 等）及其基于控制循环的工作机制。"
 ---
 
 > [原文地址](https://engineering.bitnami.com/articles/a-deep-dive-into-kubernetes-controllers.html)

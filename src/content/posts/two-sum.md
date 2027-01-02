@@ -42,8 +42,6 @@ func twoSum(nums []int, target int) []int {
 
 暴力法可以看到时间复杂度是O(n<sup>2</sup>)，时间复杂度比较高，我们可以用哈希表来优化，通过以空间换取速度的方式，我们可以将查找时间从 O(n)降低到 O(1)。
 
-<a id="more"></a>
-
 ```go
 func twoSum(nums []int, target int) []int {
     m := make(map[int]int)

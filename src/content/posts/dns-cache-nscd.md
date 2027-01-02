@@ -3,7 +3,7 @@ title: "DNS 缓存介绍: NSCD"
 slug: "dns-cache-nscd"
 date: "2019-02-02T16:13"
 tags: ["sre","dns"]
-description: "NSCD（name service cache daemon）是我们在linux上最常用的DNS缓存服务，它是glibc网络库的一个组件。基本上来讲我们能见到的一些编程语言和开发框架最终均会调用到glibc的网络解析的函数（如GETHOSTBYNAME or GETHOSTBYADDR等），因此绝大部分程序能够使用NS"
+description: "结合源码与实测解析 Linux 常用 DNS 缓存服务 NSCD 的核心配置，以及 positive-time-to-live、DNS TTL 与 reload-count 的实际行为。"
 ---
 
 ## 前言 {#前言}
@@ -41,8 +41,6 @@ timeout = dataset->head.timeout = t + dataset->head.ttl;
 ```
 
 这说明NSCD的DNS缓存控制是以DNS应答的TTL为主，这个positive-time-to-live配置实际无效。那为什么要有这个配置呢，因为NSCD不止处理DNS同时也处理passwd/group等，其实老版本的NSCD忽略了DNS存在TTL，直到某一个版本（glibc 2.08）中把DNS的TTL给加入了。
-
-<a id="more"></a>
 
 ## 关于reload count {#关于reload-count}
 

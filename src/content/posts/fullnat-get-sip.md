@@ -3,7 +3,7 @@ title: "解决 fullnat 下获取用户源 IP"
 slug: "fullnat-get-sip"
 date: "2018-01-31T10:39"
 tags: ["tcp"]
-description: "在设计L4负载均衡架构的时候，往往选择fnat，它支持LB和RS垮vlan通信。LB位于客户端和后端服务之间，对于客户端的请求报文，将目的地址替换成后端服务的地址，源地址替换成LB的本地地址，对于后端服务的响应报文，将目的地址替换成客户端地址，源地址替换成LB的VIP地址。这样就带来一个问题，后端RS上就看不到客户端的"
+description: "介绍四层负载均衡 FULLNAT 模式下后端服务器无法直接获取客户端源 IP 的原因，以及 TOA 与 Proxy Protocol 两种常见解决方案。"
 ---
 
 ## 概要 {#概要}

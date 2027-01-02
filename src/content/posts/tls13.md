@@ -58,8 +58,6 @@ uint16 ProtocolVersion;
 
 需要注意的是，在rfc文档中已经说明，legacy\_version的值必须是0x0303(TLS1.2)，并且session\_id的长度必须设置为0
 
-<a id="more"></a>
-
 现在在看一下tls1.2的ClientHello数据包：
 
 ![](/posts/tls13/tls1-2-clienthello.jpg "This is an image")

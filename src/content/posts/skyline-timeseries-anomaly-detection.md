@@ -51,8 +51,6 @@ def stddev_from_average(timeseries):
     该算法的特点是可以有效屏蔽 “在一个点上突变到很大的异常值但在下一个点回落到正常水平” 的情况，即屏蔽单点毛刺：因为它使用的是末3个点的均值（有效缓和突变），和整个序列比较（均值可能被异常值拉大），导致判断正常。对于需要忽略 “毛刺” 数据的场景而言，该算法比后续的EWMA/mean\_subtraction\_cumulation等算法更适用（当然也可以改造这些算法，用tail\_avg代替last datapoint）。
     
 
-<a id="more"></a>
-
 # first\_hour\_average {#first-hour-average}
 
 ```python

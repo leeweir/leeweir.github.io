@@ -13,7 +13,7 @@ export async function getStaticPaths() {
 }
 const { posts, current, total } = Astro.props;
 ---
-<BaseLayout title={`文章 · 第 ${current} 页`}>
+<BaseLayout title={`文章 · 第 ${current} 页`} description={`Weir's Note 文章列表第 ${current} 页（共 ${total} 页）。`}>
   <header class="page-header"><h1>文章</h1><p class="muted">第 {current} 页，共 {total} 页</p></header>
   <PostList posts={posts} />
   <Pagination current={current} total={total} base="/" firstPage="/blog/" />

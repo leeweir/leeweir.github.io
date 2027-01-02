@@ -584,6 +584,44 @@ h6 {
   overflow-wrap: normal;
 }
 
+.code-block {
+  position: relative;
+  margin-block: 1.5rem;
+}
+
+.code-block > pre {
+  margin-block: 0;
+  padding-right: 4.5rem;
+}
+
+.code-copy {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.6rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--page) 88%, transparent);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.code-copy:hover,
+.code-copy:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--page);
+}
+
+.code-copy[data-copied="true"] {
+  color: var(--page);
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
 .prose pre code {
   padding: 0;
   border: 0;
@@ -699,10 +737,14 @@ h6 {
   text-decoration: none;
 }
 
-.toc a:hover,
-.toc a[aria-current] {
+.toc a:hover {
   color: var(--accent);
   text-decoration: underline;
+}
+
+.toc a[aria-current] {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .post-navigation {

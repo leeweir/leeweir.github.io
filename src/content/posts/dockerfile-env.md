@@ -3,7 +3,7 @@ title: "Dockerfile ENV 的问题"
 slug: "dockerfile-env"
 date: "2020-05-28T16:08"
 tags: ["cloud-native","docker"]
-description: "今天遇见一个小问题，大概是这样，我们的镜像是分层的，在 base 镜像里设置了一个 ENV，然后在后面一层镜像的时候 unset 掉了，但是实际运行的时候发现这个 ENV 一直存在，导致应用启动失败。花了一些时间查问题，其实本身也是 dockerfile 的设计，之前没有体系化的去看，所以这篇就记录下关于 ENV 的最"
+description: "排查 base 镜像设置 ENV 后在下层 unset 仍生效的问题，结合 Docker 分层机制整理 Dockerfile 中 ENV 指令的最佳实践。"
 ---
 
 今天遇见一个小问题，大概是这样，我们的镜像是分层的，在 base 镜像里设置了一个 `ENV`，然后在后面一层镜像的时候 unset 掉了，但是实际运行的时候发现这个 `ENV` 一直存在，导致应用启动失败。花了一些时间查问题，其实本身也是 dockerfile 的设计，之前没有体系化的去看，所以这篇就记录下关于 `ENV` 的最佳实践。

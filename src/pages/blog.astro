@@ -6,7 +6,7 @@ import { getPosts, PAGE_SIZE } from '../lib/posts';
 const posts = await getPosts();
 const tags = new Set(posts.flatMap((post) => post.data.tags));
 ---
-<BaseLayout title="文章">
+<BaseLayout title="文章" description={`Weir's Note 的全部 ${posts.length} 篇技术文章，涵盖 Linux、网络、云原生与系统设计。`}>
   <header class="page-header">
     <h1>文章</h1>
     <p class="muted">{posts.length} 篇文章，{tags.size} 个标签</p>

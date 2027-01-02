@@ -13,8 +13,29 @@ export async function getStaticPaths() {
 }
 const { post, newer, older } = Astro.props;
 const { Content, headings } = await render(post);
+const siteUrl = Astro.site ?? new URL('https://leeweir.github.io');
+const postAbsoluteUrl = new URL(postUrl(post), siteUrl).href;
+const postJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.date,
+  inLanguage: 'zh-CN',
+  url: postAbsoluteUrl,
+  mainEntityOfPage: { '@type': 'WebPage', '@id': postAbsoluteUrl },
+  image: new URL(post.data.cover ?? '/img/tx.jpeg', siteUrl).href,
+  keywords: post.data.tags.map(tagLabel),
+  author: { '@type': 'Person', name: 'Weir', url: 'https://github.com/leeweir' },
+};
 ---
-<BaseLayout title={post.data.title} description={post.data.description} articleDate={post.data.date}>
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  image={post.data.cover}
+  articleDate={post.data.date}
+  jsonLd={postJsonLd}
+>
   <header class="post-header">
     <a class="back-link" href="/blog/">← 所有文章</a>
     <h1>{post.data.title}</h1>
@@ -45,5 +66,96 @@ const { Content, headings } = await render(post);
     setDefault();
     // Reset only when crossing the layout breakpoint, not on every resize.
     desktop.addEventListener('change', setDefault);
+
+    const tocLinks = [...toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
+    const items = tocLinks
+      .map((link) => {
+        const id = decodeURIComponent(link.getAttribute('href')!.slice(1));
+        const heading = document.getElementById(id);
+        return heading ? { link, heading } : null;
+      })
+      .filter((item): item is { link: HTMLAnchorElement; heading: HTMLElement } => item !== null);
+
+    if (items.length > 0) {
+      let activeLink: HTMLAnchorElement | null = null;
+      const setActive = (next: HTMLAnchorElement | null) => {
+        if (next === activeLink) return;
+        activeLink?.removeAttribute('aria-current');
+        next?.setAttribute('aria-current', 'location');
+        activeLink = next;
+        if (next && desktop.matches && toc.open) {
+          const tocRect = toc.getBoundingClientRect();
+          const linkRect = next.getBoundingClientRect();
+          if (linkRect.top < tocRect.top + 32 || linkRect.bottom > tocRect.bottom - 16) {
+            toc.scrollTo({
+              top: next.offsetTop - toc.clientHeight / 3,
+              behavior: 'smooth',
+            });
+          }
+        }
+      };
+
+      const updateActiveHeading = () => {
+        let current = items[0].link;
+        const threshold = 96;
+        for (const { link, heading } of items) {
+          if (heading.getBoundingClientRect().top <= threshold) current = link;
+          else break;
+        }
+        setActive(current);
+      };
+
+      let ticking = false;
+      const onScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(() => {
+          updateActiveHeading();
+          ticking = false;
+        });
+      };
+
+      updateActiveHeading();
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('hashchange', updateActiveHeading);
+    }
+  }
+
+  for (const pre of document.querySelectorAll<HTMLPreElement>('.prose pre')) {
+    pre.tabIndex = 0;
+    const code = pre.querySelector('code');
+    if (!code || !navigator.clipboard) continue;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-block';
+    pre.parentNode?.insertBefore(wrapper, pre);
+    wrapper.append(pre);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-copy';
+    button.textContent = '复制';
+    button.setAttribute('aria-label', '复制代码');
+    let timer: number | undefined;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        button.textContent = '已复制';
+        button.dataset.copied = 'true';
+        button.setAttribute('aria-label', '已复制代码');
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          button.textContent = '复制';
+          delete button.dataset.copied;
+          button.setAttribute('aria-label', '复制代码');
+        }, 1800);
+      } catch {
+        button.textContent = '复制失败';
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          button.textContent = '复制';
+        }, 1800);
+      }
+    });
+    wrapper.append(button);
   }
 </script>

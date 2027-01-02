@@ -6,22 +6,29 @@ interface Props {
   title?: string;
   description?: string;
   canonical?: string;
+  image?: string;
   articleDate?: string;
   landing?: boolean;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>;
 }
 
 const {
   title,
   description = '应无所住而生其心',
   canonical,
+  image = '/img/tx.jpeg',
   articleDate,
   landing = false,
+  noindex = false,
+  jsonLd,
 } = Astro.props;
 const siteName = "Weir's Note";
 const pageTitle = title && title !== siteName ? `${title} · ${siteName}` : siteName;
 const siteUrl = Astro.site ?? new URL('https://leeweir.github.io');
 const canonicalUrl = new URL(canonical ?? Astro.url.pathname, siteUrl).href;
-const imageUrl = new URL('/img/tx.jpeg', siteUrl).href;
+const imageUrl = new URL(image, siteUrl).href;
+const serializedJsonLd = jsonLd ? JSON.stringify(jsonLd).replaceAll('<', '\\u003c') : undefined;
 const pathname = Astro.url.pathname;
 const navigation = [
   { label: '文章', href: '/blog/' },
@@ -42,11 +49,14 @@ const isActive = (href: string) =>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f8f7f3" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="description" content={description} />
     <meta name="author" content="Weir" />
     <title>{pageTitle}</title>
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/jpeg" href="/img/tx.jpeg" />
+    <link rel="apple-touch-icon" href="/img/tx.jpeg" />
     <link rel="alternate" type="application/rss+xml" title={siteName} href="/rss.xml" />
     <meta property="og:site_name" content={siteName} />
     <meta property="og:title" content={pageTitle} />
@@ -55,8 +65,13 @@ const isActive = (href: string) =>
     <meta property="og:type" content={articleDate ? 'article' : 'website'} />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:image" content={imageUrl} />
-    <meta property="og:image:alt" content="Weir" />
+    <meta property="og:image:alt" content={title ?? 'Weir'} />
     {articleDate && <meta property="article:published_time" content={articleDate} />}
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    {serializedJsonLd && <script type="application/ld+json" set:html={serializedJsonLd} />}
     <slot name="head" />
     <Analytics />
   </head>

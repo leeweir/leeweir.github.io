@@ -25,8 +25,11 @@ for (const post of posts) {
   groups.set(year, group);
 }
 const title = period ? `${period.replace('/', ' / ')} 归档` : '文章归档';
+const description = period
+  ? `Weir's Note ${period.replace('/', ' / ')} 期间发布的 ${count} 篇文章归档。`
+  : `Weir's Note 共 ${count} 篇文章，按发布时间归档整理。`;
 ---
-<BaseLayout title={current > 1 ? `${title} · 第 ${current} 页` : title}>
+<BaseLayout title={current > 1 ? `${title} · 第 ${current} 页` : title} description={description}>
   <header class="page-header"><h1>{title}</h1><p class="muted">共 {count} 篇文章，按时间排列。</p>{period && <a href="/archives/">查看全部归档</a>}</header>
   {[...groups].map(([year, entries]) => <section class="archive-group"><h2><a href={`/archives/${year}/`}>{year}</a></h2><PostList posts={entries} compact /></section>)}
   <Pagination current={current} total={total} base={period ? `/archives/${period}/` : '/archives/'} />

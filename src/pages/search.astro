@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
-<BaseLayout title="搜索" description="搜索 Weir's Note 的文章标题、标签与正文。">
+<BaseLayout title="搜索" description="搜索 Weir's Note 的文章标题、标签与正文。" noindex>
   <header class="page-header"><h1>搜索</h1><p class="muted">搜索文章标题、标签与正文。</p></header>
   <form role="search" action="/search/" method="get" id="search-form">
     <label for="query">关键词</label>
@@ -15,15 +15,86 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .search-controls { display: flex; align-items: center; gap: 0.75rem; max-width: 760px; }
   .search-field { flex: 1; }
   button { flex-shrink: 0; padding: 0.8rem 1.2rem; color: var(--page); background: var(--accent); border: 1px solid var(--accent); border-radius: 4px; }
+  .search-results :global(.search-result-meta) { margin: 0 0 0.25rem; color: var(--muted); font-family: var(--font-mono); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+  .search-results :global(h2) { margin: 0; }
+  .search-results :global(.search-result-excerpt) { margin: 0.5rem 0 0; }
 </style>
 <script>
-  type SearchEntry = { title: string; description: string; tags: string[]; url: string; content: string };
+  type SearchEntry = { title: string; date: string; description: string; tags: string[]; url: string; content: string };
   const form = document.querySelector<HTMLFormElement>('#search-form')!;
   const input = document.querySelector<HTMLInputElement>('#query')!;
   const status = document.querySelector<HTMLParagraphElement>('#search-status')!;
   const results = document.querySelector<HTMLUListElement>('#search-results')!;
   let index: Promise<SearchEntry[]> | undefined;
   let request = 0;
+
+  function appendHighlighted(parent: HTMLElement, text: string, terms: string[]) {
+    const lower = text.toLocaleLowerCase();
+    const ranges: [number, number][] = [];
+    for (const term of terms) {
+      if (!term) continue;
+      let start = 0;
+      while (start < lower.length) {
+        const pos = lower.indexOf(term, start);
+        if (pos === -1) break;
+        ranges.push([pos, pos + term.length]);
+        start = pos + term.length;
+      }
+    }
+    if (!ranges.length) {
+      parent.append(text);
+      return;
+    }
+    ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    const merged: [number, number][] = [];
+    for (const [start, end] of ranges) {
+      const prev = merged.at(-1);
+      if (prev && start <= prev[1]) prev[1] = Math.max(prev[1], end);
+      else merged.push([start, end]);
+    }
+    let cursor = 0;
+    for (const [start, end] of merged) {
+      if (start > cursor) parent.append(text.slice(cursor, start));
+      const mark = document.createElement('mark');
+      mark.textContent = text.slice(start, end);
+      parent.append(mark);
+      cursor = end;
+    }
+    if (cursor < text.length) parent.append(text.slice(cursor));
+  }
+
+  function buildExcerpt(post: SearchEntry, terms: string[]): string {
+    const lowerDesc = post.description.toLocaleLowerCase();
+    if (terms.some((term) => lowerDesc.includes(term))) return post.description;
+    const lowerBody = post.content.toLocaleLowerCase();
+    let firstPos = -1;
+    for (const term of terms) {
+      const pos = lowerBody.indexOf(term);
+      if (pos !== -1 && (firstPos === -1 || pos < firstPos)) firstPos = pos;
+    }
+    if (firstPos === -1) return post.description;
+    const start = Math.max(0, firstPos - 40);
+    const end = Math.min(post.content.length, start + 140);
+    return `${start > 0 ? '…' : ''}${post.content.slice(start, end).trim()}${end < post.content.length ? '…' : ''}`;
+  }
+
+  function scorePost(post: SearchEntry, fullQuery: string, terms: string[]): number {
+    const title = post.title.toLocaleLowerCase();
+    const tags = post.tags.join(' ').toLocaleLowerCase();
+    const description = post.description.toLocaleLowerCase();
+    const content = post.content.toLocaleLowerCase();
+    const combined = `${title}\n${tags}\n${description}\n${content}`;
+    if (!terms.every((term) => combined.includes(term))) return 0;
+
+    let score = title.includes(fullQuery) ? 15 : 0;
+    for (const term of terms) {
+      if (title.includes(term)) score += 10;
+      if (tags.includes(term)) score += 6;
+      if (description.includes(term)) score += 3;
+      if (content.includes(term)) score += 1;
+    }
+    return score;
+  }
 
   async function search() {
     const currentRequest = ++request;
@@ -45,23 +116,31 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       });
       const posts = await index;
       if (currentRequest !== request) return;
-      const terms = query.toLocaleLowerCase().split(/\s+/u);
-      const matches = posts.filter((post) => {
-        const text = `${post.title}\n${post.tags.join(' ')}\n${post.content}`.toLocaleLowerCase();
-        return terms.every((term) => text.includes(term));
-      });
+      const fullQuery = query.toLocaleLowerCase();
+      const terms = [...new Set(fullQuery.split(/\s+/u).filter(Boolean))];
+      const matches = posts
+        .map((post, order) => ({ post, order, score: scorePost(post, fullQuery, terms) }))
+        .filter((entry) => entry.score > 0)
+        .sort((a, b) => b.score - a.score || a.order - b.order);
+
       const fragment = document.createDocumentFragment();
-      for (const post of matches) {
+      for (const { post } of matches) {
         const item = document.createElement('li');
+        if (post.date) {
+          const meta = document.createElement('p');
+          meta.className = 'search-result-meta';
+          meta.textContent = post.date;
+          item.append(meta);
+        }
         const heading = document.createElement('h2');
         const link = document.createElement('a');
         link.href = post.url;
-        link.textContent = post.title;
+        appendHighlighted(link, post.title, terms);
         heading.append(link);
-        const description = document.createElement('p');
-        description.className = 'muted';
-        description.textContent = post.description;
-        item.append(heading, description);
+        const excerpt = document.createElement('p');
+        excerpt.className = 'muted search-result-excerpt';
+        appendHighlighted(excerpt, buildExcerpt(post, terms), terms);
+        item.append(heading, excerpt);
         fragment.append(item);
       }
       results.replaceChildren(fragment);

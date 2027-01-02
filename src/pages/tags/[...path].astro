@@ -18,7 +18,10 @@ export async function getStaticPaths() {
 }
 const { tag, current, total, count, posts } = Astro.props;
 ---
-<BaseLayout title={`${tagLabel(tag)}${current > 1 ? ` · 第 ${current} 页` : ''}`}>
+<BaseLayout
+  title={`${tagLabel(tag)}${current > 1 ? ` · 第 ${current} 页` : ''}`}
+  description={`Weir's Note 中与 ${tagLabel(tag)} 相关的 ${count} 篇文章。`}
+>
   <header class="page-header"><a class="back-link" href="/tags/">← 所有标签</a><h1>{tagLabel(tag)}</h1><p class="muted">{count} 篇文章</p></header>
   <PostList posts={posts} />
   <Pagination current={current} total={total} base={tagUrl(tag)} />

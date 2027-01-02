@@ -2,8 +2,25 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { quotes } from '../lib/quotes';
 const initialQuote = quotes[0];
+// Ship only runtime-displayed fields; keep editorial `sourceText` server-only.
+const clientQuotes = quotes.map(({ text, author, source }) => [text, author, source] as const);
+const siteUrl = (Astro.site ?? new URL('https://leeweir.github.io')).href;
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: "Weir's Note",
+  url: siteUrl,
+  description: 'Weir 的个人博客，记录 Linux、网络与云原生技术。',
+  inLanguage: 'zh-CN',
+  author: { '@type': 'Person', name: 'Weir', url: 'https://github.com/leeweir' },
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${new URL('/search/', siteUrl).href}?q={search_term_string}`,
+    'query-input': 'required name=search_term_string',
+  },
+};
 ---
-<BaseLayout landing description="Weir 的个人博客，记录 Linux、网络与云原生技术。">
+<BaseLayout landing description="Weir 的个人博客，记录 Linux、网络与云原生技术。" jsonLd={websiteJsonLd}>
   <script slot="head" is:inline>
     // Select the comparison font before first paint; preload only that font.
     {
@@ -29,26 +46,26 @@ const initialQuote = quotes[0];
       <path d="M4 12h24M20 4l8 8-8 8" />
     </svg>
   </a>
-  <script>
-    import { quotes } from '../lib/quotes';
-
-    const previousIndex = quotes.findIndex((quote) => quote.text === history.state?.landingQuote);
-    let index = Math.floor(Math.random() * (quotes.length - (previousIndex >= 0 ? 1 : 0)));
-    if (previousIndex >= 0 && index >= previousIndex) index += 1;
-    // Explicit preview links show the same quote in both typefaces.
-    // Normal visits keep the existing random, non-repeating selection.
-    const params = new URLSearchParams(location.search);
-    if (params.get('font') === 'wenkai' || params.get('font') === 'fangsong') {
-      const requestedQuote = Number(params.get('quote'));
-      index = Number.isInteger(requestedQuote) && requestedQuote >= 1 && requestedQuote <= quotes.length
-        ? requestedQuote - 1
-        : 6;
+  <script is:inline define:vars={{ clientQuotes }}>
+    {
+      const previousIndex = clientQuotes.findIndex(([text]) => text === history.state?.landingQuote);
+      let index = Math.floor(Math.random() * (clientQuotes.length - (previousIndex >= 0 ? 1 : 0)));
+      if (previousIndex >= 0 && index >= previousIndex) index += 1;
+      // Explicit preview links show the same quote in both typefaces.
+      // Normal visits keep the existing random, non-repeating selection.
+      const params = new URLSearchParams(location.search);
+      if (params.get('font') === 'wenkai' || params.get('font') === 'fangsong') {
+        const requestedQuote = Number(params.get('quote'));
+        index = Number.isInteger(requestedQuote) && requestedQuote >= 1 && requestedQuote <= clientQuotes.length
+          ? requestedQuote - 1
+          : 6;
+      }
+      const [text, author, source] = clientQuotes[index];
+      document.getElementById('quote-text').textContent = text;
+      document.getElementById('quote-author').textContent = `—— ${author}`;
+      document.getElementById('landing-quote').setAttribute('cite', source);
+      history.replaceState({ ...history.state, landingQuote: text }, '');
     }
-    const quote = quotes[index];
-    document.getElementById('quote-text')!.textContent = quote.text;
-    document.getElementById('quote-author')!.textContent = `—— ${quote.author}`;
-    document.getElementById('landing-quote')!.setAttribute('cite', quote.source);
-    history.replaceState({ ...history.state, landingQuote: quote.text }, '');
   </script>
 </BaseLayout>
 
